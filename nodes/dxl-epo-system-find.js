@@ -60,6 +60,10 @@ module.exports = function (RED) {
           NodeUtils.valueToNumber(nodeConfig.searchNameOnly,
             NodeUtils.extractProperty(msg, 'searchNameOnly')),
           0)
+        if (isNaN(searchNameOnly)) {
+          node.error('Invalid searchNameOnly property', msg)
+          return
+        }
         Util.runEpoCommand(node, msg, EPO_SYSTEM_FIND_REMOTE_COMMAND,
           this._client.dxlClient, nodeConfig,
           {

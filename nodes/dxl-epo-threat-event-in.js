@@ -7,7 +7,8 @@
 'use strict'
 
 var MessageUtils = require('@opendxl/node-red-contrib-dxl').MessageUtils
-var EpoClient = require('@opendxl/dxl-epo-client').EpoClient
+
+var DEFAULT_EPO_THREAT_EVENT_TOPIC = '/mcafee/event/epo/threat/response'
 
 module.exports = function (RED) {
   /**
@@ -54,16 +55,26 @@ module.exports = function (RED) {
     })
 
     if (this._client) {
+      var topic = nodeConfig.topic || DEFAULT_EPO_THREAT_EVENT_TOPIC
+      var closed = false
       this._client.registerUserNode(this)
-      var epoClient = new EpoClient(this._client.dxlClient)
-      var callback = function (threatEventObj) {
-        var msg = {payload: MessageUtils.objectToReturnType(threatEventObj,
-          node._payloadType)}
-        node.send(msg)
+      var callback = function (event) {
+        if (closed) {
+          return
+        }
+        try {
+          node.send({payload: MessageUtils.decodePayload(event,
+            node._payloadType)})
+        } catch (e) {
+          node.error('Error converting event to ' + node._payloadType +
+            '. Error: ' + e.message + ', Payload: ' + event.payload,
+            {payload: event.payload})
+        }
       }
-      epoClient.addThreatEventCallback(callback, nodeConfig.topic)
+      this._client.addEventCallback(topic, callback)
       this.on('close', function (done) {
-        epoClient.removeThreatEventCallback(callback, nodeConfig.topic)
+        closed = true
+        node._client.removeEventCallback(topic, callback)
         node._client.unregisterUserNode(node, done)
       })
       if (this._client.connected) {

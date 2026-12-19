@@ -57,18 +57,18 @@ module.exports = function (RED) {
         var names = NodeUtils.extractProperty(msg, 'names')
         var tagName = NodeUtils.defaultIfEmpty(nodeConfig.tagName,
           NodeUtils.extractProperty(msg, 'tagName'))
-        if (names && tagName) {
-          if (typeof names === 'object' && names.join) {
-            names = names.join(',')
-          }
+        if (Array.isArray(names)) {
+          names = names.join(',')
+        }
+        if (!NodeUtils.isEmpty(names) && !NodeUtils.isEmpty(tagName)) {
           Util.runEpoCommand(node, msg, EPO_SYSTEM_CLEAR_TAG_REMOTE_COMMAND,
             this._client.dxlClient, nodeConfig,
             {names: names, tagName: tagName}
           )
-        } else if (!names) {
-          node.error('names property was not specified')
+        } else if (NodeUtils.isEmpty(names)) {
+          node.error('names property was not specified', msg)
         } else {
-          node.error('tagName property was not specified')
+          node.error('tagName property was not specified', msg)
         }
       })
       this.on('close', function (done) {

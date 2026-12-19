@@ -56,12 +56,17 @@ module.exports = function (RED) {
         var event = NodeUtils.extractProperty(msg, 'event')
         if (event) {
           var params = {}
-          params.event =
-            (typeof event === 'object') ? JSON.stringify(event) : event
+          try {
+            params.event =
+              (typeof event === 'object') ? JSON.stringify(event) : event
+          } catch (err) {
+            node.error('Error serializing event: ' + err.message, msg)
+            return
+          }
           Util.runEpoCommand(node, msg, EPO_CREATE_THREAT_EVENT_COMMAND,
             this._client.dxlClient, nodeConfig, params)
         } else {
-          node.error('event was not specified')
+          node.error('event was not specified', msg)
         }
       })
       this.on('close', function (done) {
